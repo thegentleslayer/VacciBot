@@ -1,4 +1,5 @@
-// src/intents.js
+// analyse les requetes du user & detect les intentions
+
 import { state, constants } from "./state.js";
 
 export function detectIntent(message){

@@ -1,4 +1,4 @@
-// src/utils.js
+// calcul de distance gps, formatage d'horaires & gestion de dates
 
 export const DAYS_FR = ["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
 export function todayLabel(){ return DAYS_FR[new Date().getDay()]; }

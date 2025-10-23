@@ -1,11 +1,11 @@
-// src/flow.js
+// logique du dialogue (machine a état)
+
 import { state, constants } from "./state.js";
 import { botReply } from "./ui.js";
 import { detectIntent } from "./intents.js";
 import { proposeNearbyPharmacies, proposeSpecialistLinks, handleGeolocForPharmacies, handleGeolocForSpecialist } from "./actions.js";
 
 export const FLOW = {
-  // Nom symbolique des étapes
   STEP: {
     ASK_AGE: "ASK_AGE",
     ASK_HAS_SYMPTOMS: "ASK_HAS_SYMPTOMS",
@@ -35,7 +35,6 @@ export const FLOW = {
     switch(s){
 
       case STEP.ASK_AGE: {
-        // accepter "j'ai 23 ans" ou juste "23"
         const m = lower.match(constants.ageExplicitRe) || lower.match(/^(\d{1,3})\b/);
         const age = m ? parseInt(m[1],10) : NaN;
         if(Number.isFinite(age) && age > 0 && age < 120){
@@ -104,10 +103,8 @@ export const FLOW = {
       }
 
       case STEP.ENSURE_LOCATION_FOR_VACCINATION: {
-        // Ici on attend soit un "oui/non" pour géoloc, soit une ville
         if(state.currentQuestion === "geolocForVaccination"){
           if(constants.yesWords.some(w=>lower.includes(w))){
-            // lance géoloc et ensuite on proposera la question du centre
             return handleGeolocForPharmacies();
           } else if(constants.noWords.some(w=>lower.includes(w)) || lower.includes("non")){
             botReply("Très bien. Donnez-moi votre ville pour chercher près de chez vous :");
@@ -131,11 +128,9 @@ export const FLOW = {
         if(constants.yesWords.some(w=>lower.includes(w))){
           state.flow.step = STEP.SHOW_VACCINATION_CENTER;
           await proposeNearbyPharmacies();
-          // Ensuite on passe de toute façon au spécialiste
           state.flow.step = STEP.SUGGEST_SPECIALIST;
           await this.suggestSpecialist();
         } else if(constants.noWords.some(w=>lower.includes(w)) || lower.includes("non")){
-          // Passer à la suite sans montrer les centres
           state.flow.step = STEP.SUGGEST_SPECIALIST;
           await this.suggestSpecialist();
         } else {
@@ -145,15 +140,12 @@ export const FLOW = {
       }
 
       case STEP.SUGGEST_SPECIALIST: {
-        // --- Gère ici les réponses à la demande de localisation/ville pour le médecin ---
         if (state.currentQuestion === "askCityForDoctor") {
           if (constants.yesWords.some(w => lower.includes(w))) {
-            // Lancer la géoloc ; quand elle réussit, on enchaîne automatiquement vers les liens
             handleGeolocForSpecialist();
-            // Petit délai pour laisser le temps à la géoloc d'arriver puis proposer les liens
             setTimeout(async () => {
               if (state.userData.location || state.userData.lastCity) {
-                await proposeSpecialistLinks(); // maintenant on a de quoi cibler
+                await proposeSpecialistLinks(); 
                 state.flow.step = STEP.END;
               }
             }, 1200);
@@ -163,19 +155,18 @@ export const FLOW = {
             state.currentQuestion = "askCityForDoctorCity";
             return;
           }
-          botReply("Souhaitez-vous partager votre localisation ou me donner votre ville pour affiner ? (oui/non)");
+          botReply("Souhaitez-vous partager votre localisation ou me donner votre ville pour vous proposez un medecin le plus proche de votre secteur ? (oui/non)");
           return;
         }
 
         if (state.currentQuestion === "askCityForDoctorCity") {
           state.userData.lastCity = message.trim();
           state.currentQuestion = null;
-          await proposeSpecialistLinks(); // on a la ville : on peut proposer
+          await proposeSpecialistLinks();
           state.flow.step = STEP.END;
           return;
         }
 
-        // Sinon, logique normale de suggestion
         await this.suggestSpecialist();
         break;
       }
@@ -201,15 +192,13 @@ export const FLOW = {
   async suggestSpecialist(){
     const { userData } = state;
 
-    // Étape 1 : demander localisation/ville si on n'a rien
     if (!userData.location && !userData.lastCity) {
-      botReply("Souhaitez-vous partager votre localisation ou me donner votre ville pour affiner ? (oui/non)");
+      botReply("Souhaitez-vous partager votre localisation ou me donner votre ville pour vous proposez des spécialistes plus proches de votre secteur ? (oui/non)");
       state.currentQuestion = "askCityForDoctor";
-      state.flow.step = this.STEP.SUGGEST_SPECIALIST; // on reste sur cette étape
+      state.flow.step = this.STEP.SUGGEST_SPECIALIST; 
       return;
     }
 
-    // Étape 2 : on a localisation/ville → proposer les liens
     await proposeSpecialistLinks();
     state.flow.step = this.STEP.END;
     return;

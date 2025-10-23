@@ -1,23 +1,23 @@
-// src/state.js
+// stock les informations du user
 
 export const state = {
   step: 0,
   pharmacies: [],
-  currentQuestion: null, // context for follow-ups
+  currentQuestion: null, 
   userData: {
     age: null,
     symptomes: "",
     details: "",
-    duration: null,        // { value, unit }
-    vaccinated: null,      // true | false | null
+    duration: null,        
+    vaccinated: null,      
     vaccinationAsked: false,
     lastCity: null,
-    location: null         // { latitude, longitude }
+    location: null    
   }
 };
 
 export const constants = {
-  greetings: ["salut","bonjour","bonsoir","hello","yo"],
+  greetings: ["salut"],
   thanks: ["merci","thx","thanks","super","cool","top"],
   symptomsList: ["fièvre","toux","rhume","fatigue","maux","tête","nausée","grippe","courbature","mal","dents","gorge","peau","yeux"],
   yesWords: ["oui","ouais","yes","yep"],

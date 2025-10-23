@@ -1,4 +1,5 @@
-// src/actions.js
+// réponses & actions qe le bot exécute 
+
 import { state } from "./state.js";
 import { botReply } from "./ui.js";
 import { ensurePharmaciesLoaded, findNearest, lineForPharmacy } from "./pharmacy.js";
@@ -6,7 +7,6 @@ import { specialistFor } from "./specialists.js";
 import { openMapsQueryAroundLatLon, openDoctolibCity } from "./links.js";
 
 
-// Liste les pharmacies proches (par géoloc si dispo, sinon par ville)
 export async function proposeNearbyPharmacies(){
   await ensurePharmaciesLoaded();
 
@@ -37,7 +37,6 @@ export async function proposeNearbyPharmacies(){
   botReply("Je n’ai trouvé aucune pharmacie à proximité immédiate. Donnez-moi votre ville pour affiner la recherche.");
 }
 
-// Propose les liens médecin (Doctolib + Maps) SANS redemander la localisation si on l'a déjà
 export async function proposeSpecialistLinks(){
   const { userData } = state;
   const specialty = specialistFor(userData.symptomes || "");
@@ -58,7 +57,6 @@ export async function proposeSpecialistLinks(){
   botReply(text);
 }
 
-// Géoloc pour vaccination → affiche pharmacies → redirige vers médecins (Maps + Doctolib si ville connue)
 export function handleGeolocForPharmacies(){
   botReply("Je recherche votre position…");
 
@@ -66,23 +64,19 @@ export function handleGeolocForPharmacies(){
     state.userData.location = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
     botReply("Localisation obtenue 📍");
 
-    // 1) Pharmacies proches (vaccination)
     await proposeNearbyPharmacies();
 
-    // 2) Redirection médecins du secteur
     const specialty = specialistFor(state.userData.symptomes || "");
     botReply("Je vous redirige vers les médecins de votre secteur afin de prendre RDV pour vos symptômes…");
 
     const { latitude, longitude } = state.userData.location;
-    // Ouvre Google Maps autour de la position
+
     openMapsQueryAroundLatLon(specialty, latitude, longitude);
 
-    // Si on connaît déjà une ville, on ouvre aussi Doctolib ciblé
     if (state.userData.lastCity) {
       openDoctolibCity(specialty, state.userData.lastCity);
     }
 
-    // Nettoyage du contexte / fin de flow
     state.currentQuestion = null;
     if (state.flow) state.flow.step = "END";
   }, ()=>{
@@ -91,7 +85,6 @@ export function handleGeolocForPharmacies(){
   });
 }
 
-// Géoloc pour orienter vers un médecin spécialiste des symptômes
 export function handleGeolocForSpecialist(){
   botReply("Je recherche votre position…");
   navigator.geolocation.getCurrentPosition(async (pos) => {
@@ -101,25 +94,23 @@ export function handleGeolocForSpecialist(){
     };
     botReply("Localisation obtenue 📍 J’ouvre les résultats…");
 
-    // Quelle spécialité pour les symptômes actuels ?
     const specialty = specialistFor(state.userData.symptomes || "");
 
-    // Ouvre Google Maps autour de l’utilisateur
+
     openMapsQueryAroundLatLon(
       specialty,
       state.userData.location.latitude,
       state.userData.location.longitude
     );
 
-    // Poste aussi les liens utiles dans le chat (Doctolib + Maps)
     await proposeSpecialistLinks();
 
-    // Si on connaît déjà une ville, on ouvre Doctolib ciblé en plus (optionnel)
+
     if (state.userData.lastCity) {
       openDoctolibCity(specialty, state.userData.lastCity);
     }
 
-    // Nettoyage / fin de flow
+
     state.currentQuestion = null;
     if (state.flow) state.flow.step = "END";
   }, () => {

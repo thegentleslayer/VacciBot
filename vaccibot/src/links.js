@@ -1,4 +1,4 @@
-// src/links.js
+// liens fonctionnels
 
 export function openMapsQueryAroundLatLon(query,lat,lon){
   const url=`https://www.google.com/maps/search/${encodeURIComponent(query)}/@${lat},${lon},14z`;

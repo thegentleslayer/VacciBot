@@ -1,4 +1,7 @@
-// src/ui.js
+// Gère l'affichage des messages (bulles& animations)
+
+
+
 
 const form = document.getElementById("chat-form");
 const input = document.getElementById("user-input");

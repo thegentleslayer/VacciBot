@@ -1,12 +1,11 @@
-// src/pharmacy.js
+// lit le fichier csv
+
 import { state } from "./state.js";
 import { todayLabel, parseRanges, isOpenNow, prettyRanges, pick, distanceKm } from "./utils.js";
 
-// --- Parse des horaires encodés en HTML dans une cellule CSV ---
 const DAY_NAMES = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
 
 function extractOpeningFromHtmlCell(row, parseRanges, todayLabel) {
-  // Cherche une valeur de cellule qui contient des <li> Lundi : 08h30-20h30 ...
   let html = "";
   for (const k in row) {
     const v = row[k];
@@ -48,7 +47,7 @@ export async function loadCSV(){
           const lon = parseFloat(String(pick(r,["Adresse_longitude","lon","longitude"])).replace(",",".")); // peut être NaN
           const globalHours = pick(r,["Horaires","Heures","Hours"]);
 
-          // Colonnes par jour si présentes
+          
           const perDayCsv = {
             Lundi:    pick(r,["Lundi","Lun","Mon"]),
             Mardi:    pick(r,["Mardi","Mar","Tue"]),
@@ -59,7 +58,6 @@ export async function loadCSV(){
             Dimanche: pick(r,["Dimanche","Dim","Sun"]),
           };
 
-          // Supporte aussi les horaires encodés en HTML (<li>Jour : 08h30-20h30</li>)
           let todayRanges;
           let perDayFromCsv = perDayCsv;
 
@@ -74,7 +72,7 @@ export async function loadCSV(){
             todayRanges = parsed.todayRanges;
           }
 
-          // ⬇️ IMPORTANT : retourner l'objet pharmacie
+   
           return {
             name,
             address,
@@ -85,7 +83,6 @@ export async function loadCSV(){
             todayRanges
           };
         })
-        // garder seulement celles qui ont des coordonnées valides
         .filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
 
         resolve(data);
@@ -115,7 +112,6 @@ export function lineForPharmacy(p){
   const badge = open ? "🟢 Ouvert" : "🔴 Fermé";
   const today = todayLabel();
 
-  // n'afficher le jour que si on a de vrais créneaux
   let line = `🔹 <b>${p.name}</b><br>${p.address}, ${p.city}<br>${badge}`;
   if (p.todayRanges && p.todayRanges.length) {
     line += ` — <i>${today} : ${hoursPretty}</i>`;

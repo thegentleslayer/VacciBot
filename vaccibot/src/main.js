@@ -1,4 +1,4 @@
-// src/main.js
+// point d'entrée, initialise conv
 import { onSubmit, addUserMessage, botReply } from "./ui.js";
 import { state } from "./state.js";
 import { FLOW } from "./flow.js";
